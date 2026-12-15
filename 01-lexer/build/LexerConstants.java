@@ -11,113 +11,129 @@ public interface LexerConstants {
   /** RegularExpression Id. */
   int INT = 6;
   /** RegularExpression Id. */
-  int IF = 7;
+  int FLOAT = 7;
   /** RegularExpression Id. */
-  int PRINTLN = 8;
+  int DOUBLE = 8;
   /** RegularExpression Id. */
-  int FLOAT = 9;
+  int CHAR = 9;
   /** RegularExpression Id. */
-  int DOUBLE = 10;
+  int BOOLEAN = 10;
   /** RegularExpression Id. */
-  int CHAR = 11;
+  int STRING = 11;
   /** RegularExpression Id. */
-  int BOOLEAN = 12;
+  int VOID = 12;
   /** RegularExpression Id. */
-  int STRING = 13;
+  int IF = 13;
   /** RegularExpression Id. */
-  int VOID = 14;
+  int ELSE = 14;
   /** RegularExpression Id. */
-  int ELSE = 15;
+  int FOR = 15;
   /** RegularExpression Id. */
-  int FOR = 16;
+  int WHILE = 16;
   /** RegularExpression Id. */
-  int WHILE = 17;
+  int DO = 17;
   /** RegularExpression Id. */
-  int DO = 18;
+  int RETURN = 18;
   /** RegularExpression Id. */
-  int RETURN = 19;
+  int CLASS = 19;
   /** RegularExpression Id. */
-  int CLASS = 20;
+  int NEW = 20;
   /** RegularExpression Id. */
-  int NEW = 21;
+  int TRUE = 21;
   /** RegularExpression Id. */
-  int TRUE = 22;
+  int FALSE = 22;
   /** RegularExpression Id. */
-  int FALSE = 23;
+  int PUBLIC = 23;
   /** RegularExpression Id. */
-  int PUBLIC = 24;
+  int PRIVATE = 24;
   /** RegularExpression Id. */
-  int STATIC = 25;
+  int PROTECTED = 25;
   /** RegularExpression Id. */
-  int LETTER = 26;
+  int STATIC = 26;
   /** RegularExpression Id. */
-  int DIGIT = 27;
+  int IMPORT = 27;
   /** RegularExpression Id. */
-  int IDENTIFIER = 28;
+  int PACKAGE = 28;
   /** RegularExpression Id. */
-  int NUMBER = 29;
+  int EXTENDS = 29;
   /** RegularExpression Id. */
-  int STRING_LITERAL = 30;
+  int IMPLEMENTS = 30;
   /** RegularExpression Id. */
-  int SEMICOLON = 31;
+  int PRINTLN = 31;
   /** RegularExpression Id. */
-  int COMMA = 32;
+  int LETTER = 32;
   /** RegularExpression Id. */
-  int DOT = 33;
+  int DIGIT = 33;
   /** RegularExpression Id. */
-  int COLON = 34;
+  int IDENTIFIER = 34;
   /** RegularExpression Id. */
-  int LEFT_PAREN = 35;
+  int EXPONENT = 35;
   /** RegularExpression Id. */
-  int RIGHT_PAREN = 36;
+  int NUMBER = 36;
   /** RegularExpression Id. */
-  int LEFT_BRACE = 37;
+  int STRING_LITERAL = 37;
   /** RegularExpression Id. */
-  int RIGHT_BRACE = 38;
+  int SEMICOLON = 38;
   /** RegularExpression Id. */
-  int ASSIGN = 39;
+  int COMMA = 39;
   /** RegularExpression Id. */
-  int PLUS = 40;
+  int DOT = 40;
   /** RegularExpression Id. */
-  int MINUS = 41;
+  int COLON = 41;
   /** RegularExpression Id. */
-  int ASTERISK = 42;
+  int LEFT_PAREN = 42;
   /** RegularExpression Id. */
-  int SLASH = 43;
+  int RIGHT_PAREN = 43;
   /** RegularExpression Id. */
-  int INCREMENT = 44;
+  int LEFT_BRACE = 44;
   /** RegularExpression Id. */
-  int DECREMENT = 45;
+  int RIGHT_BRACE = 45;
   /** RegularExpression Id. */
-  int PLUS_ASSIGN = 46;
+  int ASSIGN = 46;
   /** RegularExpression Id. */
-  int MINUS_ASSIGN = 47;
+  int PLUS = 47;
   /** RegularExpression Id. */
-  int MUL_ASSIGN = 48;
+  int MINUS = 48;
   /** RegularExpression Id. */
-  int DIV_ASSIGN = 49;
+  int ASTERISK = 49;
   /** RegularExpression Id. */
-  int EQ = 50;
+  int SLASH = 50;
   /** RegularExpression Id. */
-  int NEQ = 51;
+  int INCREMENT = 51;
   /** RegularExpression Id. */
-  int LT = 52;
+  int DECREMENT = 52;
   /** RegularExpression Id. */
-  int GT = 53;
+  int PLUS_ASSIGN = 53;
   /** RegularExpression Id. */
-  int LE = 54;
+  int MINUS_ASSIGN = 54;
   /** RegularExpression Id. */
-  int GE = 55;
+  int MUL_ASSIGN = 55;
   /** RegularExpression Id. */
-  int AND = 56;
+  int DIV_ASSIGN = 56;
   /** RegularExpression Id. */
-  int OR = 57;
+  int EQ = 57;
   /** RegularExpression Id. */
-  int NOT = 58;
+  int NEQ = 58;
   /** RegularExpression Id. */
-  int SINGLE_LINE_COMMENT = 59;
+  int LT = 59;
   /** RegularExpression Id. */
-  int MULTI_LINE_COMMENT = 60;
+  int GT = 60;
+  /** RegularExpression Id. */
+  int LE = 61;
+  /** RegularExpression Id. */
+  int GE = 62;
+  /** RegularExpression Id. */
+  int AND = 63;
+  /** RegularExpression Id. */
+  int OR = 64;
+  /** RegularExpression Id. */
+  int NOT = 65;
+  /** RegularExpression Id. */
+  int SINGLE_LINE_COMMENT = 66;
+  /** RegularExpression Id. */
+  int MULTI_LINE_COMMENT = 67;
+  /** RegularExpression Id. */
+  int UNCLOSED_COMMENT = 68;
 
   /** Lexical state. */
   int DEFAULT = 0;
@@ -131,14 +147,13 @@ public interface LexerConstants {
     "\"\\r\"",
     "\"\\f\"",
     "\"int\"",
-    "\"if\"",
-    "\"System.out.println\"",
     "\"float\"",
     "\"double\"",
     "\"char\"",
     "\"boolean\"",
     "\"String\"",
     "\"void\"",
+    "\"if\"",
     "\"else\"",
     "\"for\"",
     "\"while\"",
@@ -149,10 +164,18 @@ public interface LexerConstants {
     "\"true\"",
     "\"false\"",
     "\"public\"",
+    "\"private\"",
+    "\"protected\"",
     "\"static\"",
+    "\"import\"",
+    "\"package\"",
+    "\"extends\"",
+    "\"implements\"",
+    "\"System.out.println\"",
     "<LETTER>",
     "<DIGIT>",
     "<IDENTIFIER>",
+    "<EXPONENT>",
     "<NUMBER>",
     "<STRING_LITERAL>",
     "\";\"",
@@ -185,6 +208,7 @@ public interface LexerConstants {
     "\"!\"",
     "<SINGLE_LINE_COMMENT>",
     "<MULTI_LINE_COMMENT>",
+    "<UNCLOSED_COMMENT>",
   };
 
 }

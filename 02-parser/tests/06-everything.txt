@@ -1,0 +1,30 @@
+// the last one. everything at once.
+import java.util.Scanner;
+import java.util.*;
+
+public class Counter {
+    private int value = 0;
+    private float rate = 1.5;
+
+    public void step(int by, int limit) {
+        int i = 0;
+        while (i < by) {
+            value = value + i * 2;
+            i++;
+        }
+        for (int j = 0; j < 3; j++) {
+            value += j;
+        }
+        if (value > limit) {
+            System.out.println("big");
+        } else if (value == limit) {
+            System.out.println("exact");
+        } else {
+            System.out.println(value);
+        }
+    }
+
+    public int get() {
+        return value * -1;
+    }
+}

@@ -1,0 +1,377 @@
+options {
+    STATIC = false;
+    COMMON_TOKEN_ACTION = true;
+}
+
+PARSER_BEGIN(Parser)
+import java.util.*;
+
+public class Parser {
+
+    public static SymbolTable table = new SymbolTable();
+
+    public static void main(String[] args) throws Exception {
+        if (args.length == 0) { System.out.println("usage:  java Parser <file>"); return; }
+        Parser p = new Parser(new java.io.FileInputStream(args[0]));
+        try {
+            p.CompilationUnit();
+            System.out.println("Parsing successful!");
+            System.out.println();
+            table.print();
+        } catch (ParseException e) {
+            System.out.println("Error: " + e.getMessage());
+            System.exit(1);
+        } catch (TokenMgrError e) {
+            System.out.println("Error: " + e.getMessage());
+            System.exit(1);
+        }
+    }
+
+    /* ready for you. do not change it. */
+    public static class SymbolTable {
+
+        private static final Set<String> KEYWORDS = new HashSet<String>(Arrays.asList(
+            "int", "float", "String", "if", "else", "while", "for", "do",
+            "return", "class", "new", "void", "public", "private",
+            "protected", "static", "import", "package", "extends",
+            "implements", "System.out.println"));
+
+        private static final Set<String> OPERATORS = new HashSet<String>(Arrays.asList(
+            "=", "+", "-", "*", "/", "++", "--", "+=", "-=", "*=", "/=",
+            ">", "<", ">=", "<=", "==", "!="));
+
+        private static final Set<String> SPECIALS = new HashSet<String>(Arrays.asList(
+            ";", ",", ".", ":", "(", ")", "{", "}"));
+
+        private Map<String, List<Integer>> keywords  = new LinkedHashMap<String, List<Integer>>();
+        private Map<String, List<Integer>> ids       = new LinkedHashMap<String, List<Integer>>();
+        private Map<String, List<Integer>> operators = new LinkedHashMap<String, List<Integer>>();
+        private Map<String, List<Integer>> numbers   = new LinkedHashMap<String, List<Integer>>();
+        private Map<String, List<Integer>> strings   = new LinkedHashMap<String, List<Integer>>();
+        private Map<String, List<Integer>> specials  = new LinkedHashMap<String, List<Integer>>();
+        private Map<String, List<Integer>> comments  = new LinkedHashMap<String, List<Integer>>();
+
+        public void add(Token t) {
+            for (Token c = t.specialToken; c != null; c = c.specialToken) {
+                put(comments, c.image.trim(), c.beginLine);
+            }
+            classify(t.image, t.beginLine);
+        }
+
+        private void classify(String s, int n) {
+            if (s == null || s.length() == 0) return;
+            if      (KEYWORDS.contains(s))              put(keywords,  s, n);
+            else if (OPERATORS.contains(s))             put(operators, s, n);
+            else if (SPECIALS.contains(s))              put(specials,  s, n);
+            else if (s.matches("\\d+(\\.\\d+)?([eE][-+]?\\d+)?")) put(numbers, s, n);
+            else if (s.startsWith("\"") && s.endsWith("\"")) put(strings, s, n);
+            else if (s.matches("[a-zA-Z_][a-zA-Z0-9_]*"))  put(ids, s, n);
+        }
+
+        private void put(Map<String, List<Integer>> m, String key, int line) {
+            List<Integer> lines = m.get(key);
+            if (lines == null) { lines = new ArrayList<Integer>(); m.put(key, lines); }
+            lines.add(line);
+        }
+
+        public void print() {
+            section("KEYWORDS",            keywords);
+            section("IDENTIFIERS",         ids);
+            section("OPERATORS",           operators);
+            section("NUMERIC CONSTANTS",   numbers);
+            section("CHARACTER CONSTANTS", strings);
+            section("SPECIAL CHARACTERS",  specials);
+            section("COMMENTS",            comments);
+        }
+
+        private void section(String title, Map<String, List<Integer>> m) {
+            System.out.println(title + ":");
+            for (Map.Entry<String, List<Integer>> e : m.entrySet()) {
+                System.out.println(e.getKey() + " -> lines: " + e.getValue());
+            }
+            System.out.println();
+        }
+    }
+}
+PARSER_END(Parser)
+
+TOKEN_MGR_DECLS : {
+    void CommonTokenAction(Token t) {
+        Parser.table.add(t);
+    }
+}
+
+
+SKIP : {
+    " " | "\t" | "\n" | "\r"
+}
+
+/* line comments and block comments */
+SPECIAL_TOKEN : {
+    < COMMENT: "//" (~["\n","\r"])* >
+|   < BLOCK_COMMENT: "/*" ( ~["*"] | ("*")+ ~["*","/"] )* ("*")+ "/" >
+}
+
+/* keywords: each one has its own name */
+TOKEN : {
+    < INT:        "int" >
+|   < FLOAT:      "float" >
+|   < STRING:     "String" >
+|   < VOID:       "void" >
+|   < IF:         "if" >
+|   < ELSE:       "else" >
+|   < WHILE:      "while" >
+|   < FOR:        "for" >
+|   < DO:         "do" >
+|   < RETURN:     "return" >
+|   < CLASS:      "class" >
+|   < NEW:        "new" >
+|   < PUBLIC:     "public" >
+|   < PRIVATE:    "private" >
+|   < PROTECTED:  "protected" >
+|   < STATIC:     "static" >
+|   < IMPORT:     "import" >
+|   < PACKAGE:    "package" >
+|   < EXTENDS:    "extends" >
+|   < IMPLEMENTS: "implements" >
+|   < PRINTLN:    "System.out.println" >
+}
+
+/* identifiers */
+TOKEN : {
+    < #LETTER: ["a"-"z","A"-"Z","_"] >
+|   < #DIGIT:  ["0"-"9"] >
+|   < IDENTIFIER: <LETTER> (<LETTER> | <DIGIT>)* >
+}
+
+/* numbers */
+TOKEN : {
+    < NUMBER: (<DIGIT>)+ ( "." (<DIGIT>)+ )? ( ["e","E"] (["+","-"])? (<DIGIT>)+ )? >
+}
+
+/* strings */
+TOKEN : {
+    < STRING_LITERAL: "\"" ( ~["\"","\\","\n","\r"] | "\\" ~[] )* "\"" >
+}
+
+/* special characters */
+TOKEN : {
+    < SEMICOLON:   ";" >
+|   < COMMA:       "," >
+|   < DOT:         "." >
+|   < COLON:       ":" >
+|   < LEFT_PAREN:  "(" >
+|   < RIGHT_PAREN: ")" >
+|   < LEFT_BRACE:  "{" >
+|   < RIGHT_BRACE: "}" >
+}
+
+/* operators */
+TOKEN : {
+    < ASSIGN:        "=" >
+|   < PLUS:          "+" >
+|   < MINUS:         "-" >
+|   < ASTERISK:      "*" >
+|   < SLASH:         "/" >
+|   < INCREMENT:     "++" >
+|   < DECREMENT:     "--" >
+|   < PLUS_ASSIGN:   "+=" >
+|   < MINUS_ASSIGN:  "-=" >
+|   < MUL_ASSIGN:    "*=" >
+|   < DIV_ASSIGN:    "/=" >
+|   < EQ:            "==" >
+|   < NEQ:           "!=" >
+|   < LT:            "<" >
+|   < GT:            ">" >
+|   < LE:            "<=" >
+|   < GE:            ">=" >
+}
+
+
+/* ---- grammar ---------------------------------------------------- */
+
+void CompilationUnit() : {}
+{
+    [ PackageDecl() ]
+    ( ImportDecl() )*
+    ( LOOKAHEAD(Modifiers() <CLASS>) ClassDecl() | Statement() )*
+    <EOF>
+}
+
+/* a.b.c  (dots between names) */
+void QualifiedName() : {}
+{
+    <IDENTIFIER> ( LOOKAHEAD(2) <DOT> <IDENTIFIER> )*
+}
+
+void PackageDecl() : {}
+{
+    <PACKAGE> QualifiedName() <SEMICOLON>
+}
+
+/* ---- سؤال ٥ : import ---- */
+void ImportDecl() : {}
+{
+    <IMPORT> QualifiedName()
+    [ <DOT> <ASTERISK> ]
+    <SEMICOLON>
+}
+
+/* ---- types ---- */
+void Type() : {}
+{
+    <INT> | <FLOAT> | <STRING> | <IDENTIFIER>
+}
+
+void ReturnType() : {}
+{
+    Type() | <VOID>
+}
+
+/* ---- سؤال ١ : declaration, assignment, print ---- */
+void Declaration() : {}
+{
+    Type() <IDENTIFIER> [ <ASSIGN> Expression() ]
+}
+
+void SimpleAssignment() : {}
+{
+    <IDENTIFIER>
+    (   ( <ASSIGN> | <PLUS_ASSIGN> | <MINUS_ASSIGN> | <MUL_ASSIGN> | <DIV_ASSIGN> ) Expression()
+      | <INCREMENT>
+      | <DECREMENT>
+    )
+}
+
+void Print() : {}
+{
+    <PRINTLN> <LEFT_PAREN> Expression() <RIGHT_PAREN>
+}
+
+/* a call used as a statement:  foo();  or  sc.close();  */
+void CallStatement() : {}
+{
+    QualifiedName() Arguments()
+}
+
+void Statement() : {}
+{
+    LOOKAHEAD(2) Declaration() <SEMICOLON>
+  | LOOKAHEAD(2) SimpleAssignment() <SEMICOLON>
+  | CallStatement() <SEMICOLON>
+  | Print() <SEMICOLON>
+  | <SEMICOLON>
+  | IfStatement()
+  | WhileStatement()
+  | ForStatement()
+  | DoWhileStatement()
+  | ReturnStatement()
+  | Block()
+}
+
+/* ---- سؤال ٢ : expressions with precedence ---- */
+void Expression() : {}
+{
+    Additive() [ ( <LT> | <GT> | <LE> | <GE> | <EQ> | <NEQ> ) Additive() ]
+}
+
+void Additive() : {}
+{
+    Term() ( ( <PLUS> | <MINUS> ) Term() )*
+}
+
+void Term() : {}
+{
+    Factor() ( ( <ASTERISK> | <SLASH> ) Factor() )*
+}
+
+void Factor() : {}
+{
+    <MINUS> Factor()
+  | Primary()
+}
+
+void Primary() : {}
+{
+    <NUMBER>
+  | <STRING_LITERAL>
+  | QualifiedName() [ Arguments() ]
+  | <LEFT_PAREN> Expression() <RIGHT_PAREN>
+  | <NEW> Type() Arguments()
+}
+
+void Arguments() : {}
+{
+    <LEFT_PAREN> [ Expression() ( <COMMA> Expression() )* ] <RIGHT_PAREN>
+}
+
+/* ---- سؤال ٣ : control flow ---- */
+void Block() : {}
+{
+    <LEFT_BRACE> ( Statement() )* <RIGHT_BRACE>
+}
+
+void IfStatement() : {}
+{
+    <IF> <LEFT_PAREN> Expression() <RIGHT_PAREN> Statement()
+    [ LOOKAHEAD(1) <ELSE> Statement() ]
+}
+
+void WhileStatement() : {}
+{
+    <WHILE> <LEFT_PAREN> Expression() <RIGHT_PAREN> Statement()
+}
+
+void DoWhileStatement() : {}
+{
+    <DO> Statement() <WHILE> <LEFT_PAREN> Expression() <RIGHT_PAREN> <SEMICOLON>
+}
+
+void ForStatement() : {}
+{
+    <FOR> <LEFT_PAREN>
+    [ LOOKAHEAD(2) Declaration() | SimpleAssignment() ] <SEMICOLON>
+    [ Expression() ] <SEMICOLON>
+    [ SimpleAssignment() ]
+    <RIGHT_PAREN> Statement()
+}
+
+void ReturnStatement() : {}
+{
+    <RETURN> [ Expression() ] <SEMICOLON>
+}
+
+/* ---- سؤال ٤ : classes ---- */
+void Modifiers() : {}
+{
+    ( <PUBLIC> | <PRIVATE> | <PROTECTED> | <STATIC> )*
+}
+
+void ClassDecl() : {}
+{
+    Modifiers() <CLASS> <IDENTIFIER>
+    [ <EXTENDS> <IDENTIFIER> ]
+    [ <IMPLEMENTS> <IDENTIFIER> ( <COMMA> <IDENTIFIER> )* ]
+    <LEFT_BRACE> ( Member() )* <RIGHT_BRACE>
+}
+
+void Member() : {}
+{
+    LOOKAHEAD(Modifiers() ReturnType() <IDENTIFIER> <LEFT_PAREN>) Method()
+  | Field()
+}
+
+void Field() : {}
+{
+    Modifiers() Type() <IDENTIFIER> [ <ASSIGN> Expression() ] <SEMICOLON>
+}
+
+void Method() : {}
+{
+    Modifiers() ReturnType() <IDENTIFIER> <LEFT_PAREN> [ Param() ( <COMMA> Param() )* ] <RIGHT_PAREN> Block()
+}
+
+void Param() : {}
+{
+    Type() <IDENTIFIER>
+}

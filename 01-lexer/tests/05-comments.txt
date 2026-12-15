@@ -1,0 +1,4 @@
+a // line comment
+b /* x **/ c /*** y ***/ d /**/
+/* two
+lines */ e // eof comment

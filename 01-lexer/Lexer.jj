@@ -1,25 +1,75 @@
-/* معمل ٠١ — الـ lexer.  ناقص ٦ حاجات، كل واحدة متعلّمة  ← ١ ... ← ٦ */
+/* Lab 01 - the lexer (improved version) */
 
 options { STATIC = false; }
 
 PARSER_BEGIN(Lexer)
+import java.io.*;
+
 public class Lexer {
+
+    /* Reads the file, prints one line per token (line:column, kind, text).
+       A lexical error does NOT stop the run: it is reported, the bad
+       character is skipped, and the lexer goes on. At the end we print
+       a summary and exit with code 1 if there was any error. */
+    /* append text padded with spaces to a fixed width */
+    static StringBuilder pad(StringBuilder sb, String text, int width, boolean left) {
+        if (left)  for (int i = text.length(); i < width; i++) sb.append(' ');
+        sb.append(text);
+        if (!left) for (int i = text.length(); i < width; i++) sb.append(' ');
+        return sb;
+    }
+
+    /* "int" -> int   (strip the quotes JavaCC puts around fixed tokens) */
+    static String kindName(int kind) {
+        String n = tokenImage[kind];
+        return n.charAt(0) == '"' ? n.substring(1, n.length() - 1) : n;
+    }
+
     public static void main(String[] args) throws Exception {
         if (args.length == 0) { System.out.println("usage:  java Lexer <file>"); return; }
-        Lexer lx = new Lexer(new java.io.FileInputStream(args[0]));
-        int n = 0;
-        for (Token t = lx.getNextToken(); t.kind != EOF; t = lx.getNextToken()) {
-            System.out.println(String.format("%-20s %s",
-                tokenImage[t.kind].replace("\"", ""), t.image));
-            n++;
+        int tokens = 0, errors = 0;
+        StringBuilder out = new StringBuilder();
+        try (Reader in = new BufferedReader(new FileReader(args[0]))) {
+            Lexer lx = new Lexer(in);
+            while (true) {
+                try {
+                    Token t = lx.getNextToken();
+                    if (t.kind == EOF) break;
+                    if (t.kind == UNCLOSED_COMMENT) {
+                        out.append("ERROR  Unclosed comment starting at line "
+                            + t.beginLine + ", column " + t.beginColumn + "\n");
+                        errors++;
+                        continue;
+                    }
+                    /* StringBuilder instead of String.format: same text, much faster */
+                    pad(out, Integer.toString(t.beginLine), 4, true).append(':');
+                    pad(out, Integer.toString(t.beginColumn), 3, false).append(' ');
+                    pad(out, kindName(t.kind), 20, false).append(' ')
+                       .append(t.image).append('\n');
+                    tokens++;
+                } catch (TokenMgrError e) {
+                    out.append("ERROR  ").append(e.getMessage().replace("\n", "\\n")).append('\n');
+                    errors++;
+                    /* An illegal character at the START of a token (no "after prefix"
+                       part in the message) is reported but NOT consumed, so we would
+                       hit it forever. Skip it by hand. */
+                    String m = e.getMessage();
+                    if (!m.contains("after prefix") && !m.contains("<EOF>")) {
+                        try { lx.token_source.input_stream.readChar(); }
+                        catch (IOException io) { break; }
+                    }
+                }
+            }
         }
-        System.out.println("---- " + n + " tokens ----");
+        System.out.print(out);
+        System.out.println("---- " + tokens + " tokens, " + errors + " errors ----");
+        if (errors > 0) System.exit(1);
     }
 }
 PARSER_END(Lexer)
 
 
-/* ← ١ */
+/* 1. whitespace is thrown away */
 SKIP : {
     " "
 |   "\t"
@@ -29,34 +79,39 @@ SKIP : {
 }
 
 
-/* keywords */
+/* 2. keywords. Each has its own name. They come BEFORE IDENTIFIER so a
+      tie ("int" matches both) goes to the keyword. */
 TOKEN : {
-    < INT:     "int" >
-|   < IF:      "if" >
-|   < PRINTLN: "System.out.println" >
-
-|   < FLOAT:   "float" >
-|   < DOUBLE:  "double" >
-|   < CHAR:    "char" >
-|   < BOOLEAN: "boolean" >
-|   < STRING:  "String" >
-|   < VOID:    "void" >
-|   < ELSE:    "else" >
-|   < FOR:     "for" >
-|   < WHILE:   "while" >
-|   < DO:      "do" >
-|   < RETURN:  "return" >
-|   < CLASS:   "class" >
-|   < NEW:     "new" >
-|   < TRUE:    "true" >
-|   < FALSE:   "false" >
-|   < PUBLIC:  "public" >
-|   < STATIC:  "static" >
-
+    < INT:        "int" >
+|   < FLOAT:      "float" >
+|   < DOUBLE:     "double" >
+|   < CHAR:       "char" >
+|   < BOOLEAN:    "boolean" >
+|   < STRING:     "String" >
+|   < VOID:       "void" >
+|   < IF:         "if" >
+|   < ELSE:       "else" >
+|   < FOR:        "for" >
+|   < WHILE:      "while" >
+|   < DO:         "do" >
+|   < RETURN:     "return" >
+|   < CLASS:      "class" >
+|   < NEW:        "new" >
+|   < TRUE:       "true" >
+|   < FALSE:      "false" >
+|   < PUBLIC:     "public" >
+|   < PRIVATE:    "private" >
+|   < PROTECTED:  "protected" >
+|   < STATIC:     "static" >
+|   < IMPORT:     "import" >
+|   < PACKAGE:    "package" >
+|   < EXTENDS:    "extends" >
+|   < IMPLEMENTS: "implements" >
+|   < PRINTLN:    "System.out.println" >
 }
 
 
-/* identifiers */
+/* 3. identifiers: a letter or _ then letters, digits, _ */
 TOKEN : {
     < #LETTER: ["a"-"z","A"-"Z","_"] >
 |   < #DIGIT:  ["0"-"9"] >
@@ -64,24 +119,25 @@ TOKEN : {
 }
 
 
-/* numeric constants */
+/* 4. numbers: 42   3.14   6.02E+23   1e5 */
 TOKEN : {
-   < NUMBER: (<DIGIT>)+ ( "." (<DIGIT>)+ )? ( ["e","E"] (["+","-"])? (<DIGIT>)+ )? >
+    < #EXPONENT: ["e","E"] (["+","-"])? (<DIGIT>)+ >
+|   < NUMBER: (<DIGIT>)+ ( "." (<DIGIT>)+ )? ( <EXPONENT> )? >
 }
 
 
-/* string constants */
+/* 5. strings: "text" with escapes like \" and \\ ; may not cross a line */
 TOKEN : {
-    < STRING_LITERAL: "\"" ( ~["\"","\\","\n","\r"] | "\\" ~[] )* "\"" >
+    < STRING_LITERAL: "\"" ( ~["\"","\\","\n","\r"] | "\\" ~["\n","\r"] )* "\"" >
 }
 
 
-/* special characters */
+/* 6. special characters */
 TOKEN : {
-    < SEMICOLON: ";" >
-|   < COMMA:     "," >
-|   < DOT:       "." >
-|   < COLON:     ":" >
+    < SEMICOLON:   ";" >
+|   < COMMA:       "," >
+|   < DOT:         "." >
+|   < COLON:       ":" >
 |   < LEFT_PAREN:  "(" >
 |   < RIGHT_PAREN: ")" >
 |   < LEFT_BRACE:  "{" >
@@ -89,34 +145,36 @@ TOKEN : {
 }
 
 
-/* operators */
+/* 7. operators (two-character ones win over one-character ones because
+      the lexer always takes the LONGEST match) */
 TOKEN : {
-    < ASSIGN:    "=" >
-|   < PLUS:      "+" >
-|   < MINUS:     "-" >
-|   < ASTERISK:  "*" >
-|   < SLASH:     "/" >
-
-|   < INCREMENT:    "++" >
-|   < DECREMENT:    "--" >
-|   < PLUS_ASSIGN:  "+=" >
-|   < MINUS_ASSIGN: "-=" >
-|   < MUL_ASSIGN:   "*=" >
-|   < DIV_ASSIGN:   "/=" >
-|   < EQ:  "==" >
-|   < NEQ: "!=" >
-|   < LT:  "<" >
-|   < GT:  ">" >
-|   < LE:  "<=" >
-|   < GE:  ">=" >
-|   < AND: "&&" >
-|   < OR:  "||" >
-|   < NOT: "!" >
-
+    < ASSIGN:        "=" >
+|   < PLUS:          "+" >
+|   < MINUS:         "-" >
+|   < ASTERISK:      "*" >
+|   < SLASH:         "/" >
+|   < INCREMENT:     "++" >
+|   < DECREMENT:     "--" >
+|   < PLUS_ASSIGN:   "+=" >
+|   < MINUS_ASSIGN:  "-=" >
+|   < MUL_ASSIGN:    "*=" >
+|   < DIV_ASSIGN:    "/=" >
+|   < EQ:            "==" >
+|   < NEQ:           "!=" >
+|   < LT:            "<" >
+|   < GT:            ">" >
+|   < LE:            "<=" >
+|   < GE:            ">=" >
+|   < AND:           "&&" >
+|   < OR:            "||" >
+|   < NOT:           "!" >
 }
 
 
+/* 8. comments. The // comment stops BEFORE the newline, so it also works
+      on the last line of a file that has no newline at the end. */
 TOKEN : {
-    < SINGLE_LINE_COMMENT: "//" (~["\n","\r"])* ("\n"|"\r"|"\r\n") >
-|   < MULTI_LINE_COMMENT:  "/*" (~["*"])* "*" (~["/"] (~["*"])* "*")* "/" >
+    < SINGLE_LINE_COMMENT: "//" (~["\n","\r"])* >
+|   < MULTI_LINE_COMMENT:  "/*" ( ~["*"] | ("*")+ ~["*","/"] )* ("*")+ "/" >
+|   < UNCLOSED_COMMENT:    "/*" ( ~["*"] | ("*")+ ~["*","/"] )* ("*")* >
 }

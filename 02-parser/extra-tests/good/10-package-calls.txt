@@ -1,0 +1,20 @@
+package com.example.app;
+import java.util.List;
+/* block comment
+   over two lines */
+public class Main extends Base implements A, B {
+    private static int count = 0;
+    public static void main(int argc) {
+        Scanner sc = new Scanner(System, 3);
+        sc.close();
+        run(1, 2 + 3, helper(4));
+        ;
+        count += 1;
+        count -= 2;
+        count *= 3;
+        count /= 4;
+        count--;
+    }
+    int add(int a, int b) { return a + b; }
+    void nothing() { return; }
+}

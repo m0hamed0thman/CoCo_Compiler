@@ -1,0 +1,2 @@
+if (a >= b) { System.out.println(msg); }
+for (i = 0; i < 10; i++) { total += i; }

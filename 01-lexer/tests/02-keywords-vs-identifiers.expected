@@ -1,0 +1,12 @@
+   1:1   private              private
+   1:9   import               import
+   1:16  package              package
+   1:24  extends              extends
+   1:32  implements           implements
+   1:43  <IDENTIFIER>         whiles
+   1:50  <IDENTIFIER>         ifx
+   1:54  <IDENTIFIER>         int_1
+   1:60  <IDENTIFIER>         _a1
+   1:64  System.out.println   System.out.println
+   1:83  <IDENTIFIER>         Systemx
+---- 11 tokens, 0 errors ----

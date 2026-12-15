@@ -1,0 +1,5 @@
+int a = 1 + 2 * 3;
+int b = 10 - 4 - 2;
+int c = -5 + 2;
+int d = (1 + 2) * 3;
+System.out.println(a + b * c);
